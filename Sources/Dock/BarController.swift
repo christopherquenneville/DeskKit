@@ -85,11 +85,17 @@ final class BarController: NSObject {
         panel.close()
     }
 
-    /// While the bar is hovered, or revealed and about to hide again, the manager polls the pointer
-    /// lightly, so leaving the bar is noticed even when no event says so. A hidden bar beside the
-    /// Dock polls too: a sensor there could keep the Dock itself from appearing.
+    /// While the bar is hovered, revealed and about to hide again, or about to be revealed, the manager
+    /// polls the pointer lightly, so leaving is noticed even when no event says so. A hidden bar beside
+    /// the Dock polls too: a sensor there could keep the Dock itself from appearing.
     var needsPointerPolling: Bool {
-        view.isHovering || view.isPressing || (autoHides && revealed) || (autoHides && isDockDisplay && alphaTarget == 0)
+        needsFastPointerPolling || revealTimer != nil || (autoHides && revealed) || (autoHides && isDockDisplay && alphaTarget == 0)
+    }
+
+    /// While the pointer is over the bar, it's followed at the display's refresh rate (magnification
+    /// follows it), since the bar isn't sent its moves.
+    var needsFastPointerPolling: Bool {
+        view.pointerInside || view.isHovering || view.isPressing
     }
 
     /// The edge sensor stands in for a hidden bar on a display without the Dock. Not over a full-screen
@@ -295,6 +301,8 @@ final class BarController: NSObject {
 
     /// Called for every pointer move anywhere, with the pointer in screen coordinates.
     func pointerMoved(to point: NSPoint) {
+        // Where the pointer really is wins over entering and leaving, which can go unreported.
+        view.pointerInside = panel.isVisible && panel.frame.contains(point)
         let f = screen.frame
         let onScreen = point.x >= f.minX && point.x <= f.maxX && point.y >= f.minY && point.y <= f.maxY
         let atEdge: Bool

@@ -72,9 +72,14 @@ enum Permissions {
     }
 }
 
+/// Set while DeskKit quits only to start again, so it leaves the displays as they are for the new copy
+/// (which takes over a built-in display it had turned off) instead of flashing them on and off.
+@MainActor var isRelaunching = false
+
 /// Starts the copy of DeskKit at `url` once this process has quit, so it isn't mistaken for a second instance.
 @MainActor
 func relaunch(_ url: URL = Bundle.main.bundleURL) {
+    isRelaunching = true
     let process = Process()
     process.executableURL = URL(fileURLWithPath: "/bin/sh")
     process.arguments = ["-c", "while /bin/kill -0 \(getpid()) 2>/dev/null; do /bin/sleep 0.2; done; /usr/bin/open \"$0\"", url.path]

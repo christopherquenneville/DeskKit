@@ -53,7 +53,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         hasAccessibility = Permissions.accessibility
         updateTools()
-        strayMoves.rebuildWindows = { [unowned self] in self.rebuildWindows() }
         strayMoves.isFollowingPointer = { [unowned self] in self.picker.isShowing }
         strayMoves.start()
         builtInDisplay.wanted = Settings.shared.builtInDisplayOff
@@ -64,23 +63,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updater.start()
     }
 
-    /// Builds DeskKit's windows afresh: the Dock copies (with their labels and edge sensors), the
-    /// picker and the menu bar icon.
-    private func rebuildWindows() {
-        picker.dismiss()
-        bars?.stop()
-        bars = nil
-        updateTools()
-        if let item = statusItem {
-            NSStatusBar.system.removeStatusItem(item)
-            statusItem = nil
-            updateStatusItem()
-        }
-    }
-
     func applicationWillTerminate(_ notification: Notification) {
-        // A display DeskKit turned off would stay off without it.
-        builtInDisplay.restore()
+        // A display DeskKit turned off would stay off without it, unless DeskKit is only restarting:
+        // the new copy takes it over.
+        if !isRelaunching { builtInDisplay.restore() }
     }
 
     /// `kill` and `pkill` send SIGTERM, which would end DeskKit without `applicationWillTerminate`:

@@ -1,14 +1,12 @@
 import AppKit
 
-/// DeskKit needs the pointer's moves only while it's over a Dock copy or an edge sensor. After a day
-/// of use, a DeskKit process was once found being sent every move anywhere on screen (a few percent
-/// of a core with a game's fast mouse), while a fresh process wasn't. This notices that state, logs
-/// which window the moves are addressed to, and gets out of it: first by building DeskKit's windows
-/// again, then, if the moves keep coming, by restarting DeskKit.
+/// DeskKit has no use for the pointer's moves away from its windows. Up to 1.0.13 it was regularly
+/// sent every move anywhere on screen (a few percent of a core with a game's fast mouse), addressed
+/// to other apps' windows, as its Dock copies asked for the pointer's moves from the background; they
+/// no longer do. This notes that state in the log if it ever comes back, with the window the moves
+/// are addressed to, at most once every 10 minutes.
 @MainActor
 final class StrayMoveGuard {
-    /// Builds the Dock copies, picker and menu bar icon again.
-    var rebuildWindows: () -> Void = {}
     /// Whether something that legitimately follows the pointer everywhere is open (the picker).
     var isFollowingPointer: () -> Bool = { false }
 
@@ -34,8 +32,8 @@ final class StrayMoveGuard {
 
     private var monitor: Any?
     private var strays = Counter()
-    private var rebuiltAt: TimeInterval?
-    private let startedAt = ProcessInfo.processInfo.systemUptime
+    private var loggedAt = -TimeInterval.infinity
+    private static let logInterval: TimeInterval = 600
 
     func start() {
         guard monitor == nil else { return }
@@ -57,21 +55,14 @@ final class StrayMoveGuard {
         let key = NSApp.keyWindow.map { "\(type(of: $0))" } ?? "none"
         let front = NSWorkspace.shared.frontmostApplication?.localizedName ?? "?"
         let visible = NSApp.windows.filter(\.isVisible).map { "\(type(of: $0))" }.joined(separator: ", ")
+        // Neither building the windows again nor restarting stopped it (and restarting flashed the
+        // displays): it's only noted, at most once every 10 minutes.
+        guard now - loggedAt >= Self.logInterval else { return }
+        loggedAt = now
         appLog.error("""
             Getting every mouse move (\(Self.limit, privacy: .public) away from DeskKit's windows in \(Int(Self.span), privacy: .public) s), \
             addressed to \(target, privacy: .public); key window: \(key, privacy: .public), active: \(NSApp.isActive, privacy: .public), \
             in front: \(front, privacy: .public), visible: \(visible, privacy: .public)
             """)
-        if let rebuiltAt, now - rebuiltAt < 60 {
-            // Building the windows again didn't stop them. A fresh process doesn't get them; restart
-            // (but not over and over: a process that has just started leaves it at the log).
-            guard now - startedAt > 600 else { return }
-            appLog.error("Still getting every mouse move after building the windows again: restarting DeskKit")
-            relaunch()
-        } else {
-            rebuiltAt = now
-            appLog.info("Building DeskKit's windows again")
-            rebuildWindows()
-        }
     }
 }

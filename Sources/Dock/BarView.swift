@@ -110,8 +110,10 @@ final class BarView: NSView {
         wantsLayer = true
         layerContentsRedrawPolicy = .never
         registerForDraggedTypes([.fileURL])
-        // The pointer is only reported while it's over the bar (where the hit fill is), never elsewhere.
-        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
+        // Only the pointer entering and leaving is reported. A background app asking for its moves gets
+        // every move of the pointer anywhere, and AppKit can leave that on after the pointer has left;
+        // while the pointer is over the bar, the manager reads where it is at the display's refresh rate.
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
                                        owner: self, userInfo: nil))
     }
 
@@ -614,9 +616,19 @@ final class BarView: NSView {
 
     // MARK: Mouse
 
-    override func mouseEntered(with event: NSEvent) { controller?.manager.pointerMoved() }
-    override func mouseMoved(with event: NSEvent) { controller?.manager.pointerMoved() }
-    override func mouseExited(with event: NSEvent) { controller?.manager.pointerMoved() }
+    /// Whether the pointer is over the bar: set as it enters and leaves, and checked against where it
+    /// is on every poll, in case leaving went unreported.
+    var pointerInside = false
+
+    override func mouseEntered(with event: NSEvent) {
+        pointerInside = true
+        controller?.manager.pointerMoved()
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        pointerInside = false
+        controller?.manager.pointerMoved()
+    }
 
     override func mouseDown(with event: NSEvent) {
         if event.modifierFlags.contains(.control) {

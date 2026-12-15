@@ -513,16 +513,25 @@ final class BarManager: NSObject {
         return false
     }
 
-    /// Polls the pointer twenty times a second, but only while a bar needs it (see
-    /// `BarController.needsPointerPolling`); at all other times nothing runs.
+    /// Polls the pointer only while a bar needs it (see `BarController.needsPointerPolling`): at the
+    /// display's refresh rate while it's over a bar, which isn't sent its moves, and twenty times a
+    /// second otherwise. At all other times nothing runs.
     func updatePointerPolling() {
-        let needed = bars.values.contains { $0.needsPointerPolling }
-        if needed && pointerTimer == nil {
-            pointerTimer = repeatingTimer(1.0 / 20.0, #selector(pointerTick(_:)))
+        let fast = bars.values.contains { $0.needsFastPointerPolling }
+        let needed = fast || bars.values.contains { $0.needsPointerPolling }
+        let interval = fast ? 1 / pointerRate : 1.0 / 20.0
+        if needed, pointerTimer?.timeInterval != interval {
+            pointerTimer?.invalidate()
+            pointerTimer = repeatingTimer(interval, #selector(pointerTick(_:)))
         } else if !needed, let timer = pointerTimer {
             timer.invalidate()
             pointerTimer = nil
         }
+    }
+
+    /// The fastest display's refresh rate, from 60 up to 120 Hz.
+    private var pointerRate: Double {
+        Double(min(120, max(60, NSScreen.screens.map(\.maximumFramesPerSecond).max() ?? 60)))
     }
 
     @objc private func pointerTick(_ timer: Timer) {

@@ -197,18 +197,17 @@ explains the one-time setup it needs).
   copy, DeskKit asks the Dock for that icon's menu, reads it and closes it straight away (it shows
   beside the real Dock for a frame or so), and shows the same menu beside the copy's icon. Choosing an
   item opens the Dock's menu again and picks it there, so it does exactly what the Dock would.
-- **Staying light.** DeskKit never watches the pointer across the whole screen. A copy hears about it
-  only while the pointer is over it (or over a one-point sensor along the edge while the copy is
-  hidden). The Dock's display and settings are checked again when the pointer pushes against a
-  display's Dock edge, which is how the Dock moves, when a display's usable area changes, which is how
-  a resized Dock shows, and every 2 seconds besides. While every copy is out of sight (a game hid
-  the Dock, or each display shows a full-screen app), those checks wait until one can show again,
-  and while the app in front hides the Dock, DeskKit stops watching clicks, so a game's clicks don't
-  pass through it. With a single display, where no copy can show, DeskKit stops following the Dock
-  and other apps' windows altogether. If macOS ever starts sending DeskKit every move of the pointer
-  anyway (one copy of DeskKit was found getting them after a day of use), DeskKit notices within a
-  few seconds of mouse movement, builds its windows again, and, if the moves keep coming, restarts
-  itself.
+- **Staying light.** DeskKit never watches the pointer across the whole screen. A copy hears only of
+  the pointer entering and leaving it (or a one-point sensor along the edge while the copy is hidden),
+  and while the pointer is over it, reads where it is at the display's refresh rate. (It doesn't ask
+  for the pointer's moves: an app in the background that does can end up being sent every move
+  anywhere on screen, which older versions of DeskKit were.) The Dock's display and settings are
+  checked again when the pointer pushes against a display's Dock edge, which is how the Dock moves,
+  when a display's usable area changes, which is how a resized Dock shows, and every 2 seconds
+  besides. While every copy is out of sight (a game hid the Dock, or each display shows a full-screen
+  app), those checks wait until one can show again, and while the app in front hides the Dock,
+  DeskKit stops watching clicks, so a game's clicks don't pass through it. With a single display,
+  where no copy can show, DeskKit stops following the Dock and other apps' windows altogether.
 - **Keeping windows clear.** DeskKit watches windows being created, moved and resized through the
   Accessibility API, and once a zoom or tile has settled it pulls the window's edge out of the strip
   the Dock would reserve (the copy plus its gap from the screen edge).

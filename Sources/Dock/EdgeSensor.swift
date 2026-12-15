@@ -50,7 +50,9 @@ private final class SensorView: NSView {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
+        // Entering and leaving only: asking for the pointer's moves from the background can leave
+        // DeskKit being sent every move anywhere (see BarView).
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
                                        owner: self, userInfo: nil))
         // Dragging a file to the edge reveals the bar too, as it does the Dock.
         registerForDraggedTypes([.fileURL])
@@ -65,7 +67,8 @@ private final class SensorView: NSView {
     }
 
     override func mouseEntered(with event: NSEvent) { sensor?.touched() }
-    override func mouseMoved(with event: NSEvent) { sensor?.touched() }
+    // Leaving the edge before a reveal's delay is up cancels it.
+    override func mouseExited(with event: NSEvent) { sensor?.touched() }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
         sensor?.touched()
